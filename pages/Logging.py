@@ -1,3 +1,4 @@
+from calendar import weekday
 import streamlit as st
 from pages.utils.helpers import get_name, avoid_block_write, insert_to_csv, avoid_block_read
 from pages.utils.CONFIG import LOGGED_IN_PATH, LOG_PATH
@@ -26,11 +27,23 @@ with st.form("log_form", clear_on_submit=True):
 
             if pin_log in st.session_state["logged_in"]:
                 if dt.utcnow().day != st.session_state["logged_in"][pin_log].day:
-                    message = "Forgot to logout, defaulting to 30 minutes"
-                    total_hours = 0.5
+                    
+                    if st.session_state["logged_in"][pin_log].weekday == 0:
+                        total_hours = 16.25 - st.session_state["logged_in"][pin_log].hour
+                    if st.session_state["logged_in"][pin_log].weekday == 1:
+                        total_hours = 16.75 - st.session_state["logged_in"][pin_log].hour
+                    if st.session_state["logged_in"][pin_log].weekday == 3:
+                        total_hours = 19.75 - st.session_state["logged_in"][pin_log].hour
+                    if st.session_state["logged_in"][pin_log].weekday == 4:
+                        total_hours = 16.75 - st.session_state["logged_in"][pin_log].hour
+                    if st.session_state["logged_in"][pin_log].weekday == 5:
+                        total_hours = 16.25 - st.session_state["logged_in"][pin_log].hour
+                    message = f"You forgot to log out {get_name(pin_log)}, you worked for {total_hours} hours"
+                    st.write(message)
+                    ##Monday == 0, Sunday ==
                 else:
                     total_hours = (dt.utcnow() - st.session_state["logged_in"][pin_log]).seconds / 3600
-                    message = f"Logged out {get_name(pin_log)} at {dt.now()}"
+                    message = f"Logged out {get_name(pin_log)} at {dt.now()} for {total_hours} hours"
                     st.write(message)
                 del st.session_state["logged_in"][pin_log]
                 insert_to_csv(get_name(pin_log), total_hours)
